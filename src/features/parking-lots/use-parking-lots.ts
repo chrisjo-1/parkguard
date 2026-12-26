@@ -7,6 +7,8 @@ import type { LocatedLot, ParkingLot } from "./types";
 
 const SAVED_KEY = "parkguard-saved-lots";
 export const MAX_LOTS = 60;
+// 공개 서버는 실패 직후의 연속 요청을 차단 사유로 본다. 실패 뒤에는 이만큼 기다렸다가 요청한다.
+const FAILURE_COOLDOWN_MS = 10000;
 const locate = (lots: ParkingLot[], target: Coordinate): LocatedLot[] => lots
   .map(lot => ({ ...lot, distance: Math.round(distanceMeters(target, lot.position)) }))
   .sort((a, b) => a.distance - b.distance);
@@ -14,6 +16,7 @@ const locate = (lots: ParkingLot[], target: Coordinate): LocatedLot[] => lots
 /** 선택 지점 1km 안의 주차장을 조회한다. 반경 변경은 받아 둔 결과를 걸러서 처리한다. */
 export function useParkingLots(target: Coordinate, radius: number) {
   const cache = useRef(new Map<string, ParkingLot[]>());
+  const lastFailure = useRef(0);
   const [lots, setLots] = useState<ParkingLot[]>([]);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -35,8 +38,8 @@ export function useParkingLots(target: Coordinate, radius: number) {
     const timer = setTimeout(() => {
       fetchParkingLots(target, controller.signal)
         .then(result => { cache.current.set(key, result); setLots(result); setStatus("ok"); })
-        .catch(() => { if (!controller.signal.aborted) setStatus("error"); });
-    }, 500);
+        .catch(() => { if (!controller.signal.aborted) { lastFailure.current = Date.now(); setStatus("error"); } });
+    }, Math.max(500, lastFailure.current + FAILURE_COOLDOWN_MS - Date.now()));
     return () => { clearTimeout(timer); controller.abort(); };
   }, [target, attempt]);
 

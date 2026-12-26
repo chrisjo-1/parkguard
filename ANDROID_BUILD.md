@@ -9,7 +9,7 @@
 | Android 프로젝트 구성 | 완료 |
 | 타입 검사, 정적 빌드, `cap sync` | 통과 |
 | 화면 동작 | 네이티브 연결부를 흉내 낸 Chromium에서 통과 (지도·주차장 응답은 가짜 데이터 사용) |
-| Gradle로 APK 빌드 | **아직 안 함** (작업 환경에서 Google·Maven 서버 접근 차단) |
+| Gradle로 APK 빌드 | GitHub Actions에서 테스트용(debug) APK 빌드 성공 |
 | 정식 서명 | **아직 안 함** |
 | 실제 휴대폰 테스트 | **아직 안 함** |
 
