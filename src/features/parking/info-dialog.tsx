@@ -1,4 +1,5 @@
 import { Cctv, CircleParking, Crosshair, MapPin, ShieldCheck } from "lucide-react";
+import { RULES_CHECKED_ON } from "@/features/cctv/agency-rules";
 import { CCTV_DATA } from "@/features/cctv/load-cameras";
 import { SOURCES } from "@/features/cctv/types";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +19,8 @@ export function InfoDialog({ kind, onClose }: { kind: InfoKind; onClose: () => v
     </div> : <div className="space-y-4 text-sm leading-6 text-[#667375]">
       <div className="rounded-2xl border border-[#efdfb7] bg-[#fff9ec] p-4"><strong className="block text-[#806124]">단속 CCTV {CCTV_DATA.total.toLocaleString("ko-KR")}대</strong><p className="mt-1">정부와 지자체가 공개한 고정식 불법주정차 단속 카메라입니다. 서울은 25개 구 전체를 담았고, 그 밖의 지역은 자료를 공개한 시·군·구만 표시합니다.</p></div>
       <ul className="list-disc space-y-1 pl-5">{Object.values(SOURCES).map(source => <li key={source.url}><a className="underline underline-offset-4" href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul>
-      <p>단속 시간과 촬영 방향, 실시간 가동 여부는 공개 자료에 없어 표시하지 않습니다. 좌표가 잘못된 것으로 보이는 일부 자료는 제외했습니다.</p>
+      <p><strong className="text-[#29373b]">단속 범위</strong>는 카메라 반경 약 100m의 원입니다. 강남구·파주시 등이 안내하는 값이며, 안내가 없는 지역은 같은 값을 추정으로 적용해 점선으로 표시합니다. 건물이나 도로 모양에 따라 실제 범위는 다릅니다.</p>
+      <p><strong className="text-[#29373b]">단속 시간</strong>은 지자체 안내나 발표를 확인한 지역만 표시합니다({RULES_CHECKED_ON} 확인). 카메라마다 다를 수 있고, 절대 주정차 금지구역은 유예 시간에도 단속됩니다. 촬영 방향과 실시간 영상, 가동 여부는 공개되지 않습니다. 좌표가 잘못된 것으로 보이는 일부 자료는 제외했습니다.</p>
       <p>주차장은 OpenStreetMap 이용자가 등록한 실제 정보입니다. 빠지거나 오래된 정보가 있을 수 있고, 총 주차면은 현재 빈자리 수가 아닙니다. 출입이 제한된 곳으로 등록된 주차장은 표시하지 않습니다.</p>
       <p>고정 CCTV 외에도 이동식 단속과 주민 신고 등이 있을 수 있어요. 현장 표지판과 주정차 규정을 먼저 확인하세요.</p>
       <div className="border-t border-[#eceee8] pt-4"><h3 className="mb-1 flex items-center gap-2 font-semibold text-[#29373b]"><MapPin size={15} /> 위치정보 안내</h3><p className="text-xs leading-5">위치는 버튼을 누를 때만 요청하며 파크가드 서버에 저장하지 않습니다. 저장한 곳은 이 기기에만 저장되며 앱이나 브라우저 데이터를 지우면 사라집니다. 지도(OpenStreetMap), 장소 검색(Nominatim), 주차장 조회(Private.coffee) 서버에 IP와 선택 지점 좌표, 검색어가 전달됩니다.</p></div>

@@ -17,6 +17,7 @@ export function useParking() {
   const [message, setMessage] = useState("");
   const [showCameras, setShowCameras] = useState(true);
   const [showLots, setShowLots] = useState(true);
+  const [showRanges, setShowRanges] = useState(true);
   const [showRadius, setShowRadius] = useState(true);
   const [myLocation, setMyLocation] = useState<MyLocation | null>(null);
   const locateRequest = useRef(0);
@@ -62,6 +63,6 @@ export function useParking() {
       : `현재 위치로 이동했어요. GPS 정확도 약 ${accuracy}m`);
   }, [chooseTarget]);
 
-  return { ...lots, ...cctv, mapLots, mapCameras, selectedId, selectedCamera, selectedLot, selectCamera, selectLot, closeDetail, myLocation, target, radius, setRadius, focus, mode, setMode: changeMode, locationLabel, isLocating, locate, chooseTarget, resetTarget, message, setMessage, showCameras, setShowCameras, showLots, setShowLots, showRadius, setShowRadius };
+  return { ...lots, ...cctv, mapLots, mapCameras, selectedId, selectedCamera, selectedLot, selectCamera, selectLot, closeDetail, myLocation, target, radius, setRadius, focus, mode, setMode: changeMode, locationLabel, isLocating, locate, chooseTarget, resetTarget, message, setMessage, showCameras, setShowCameras, showLots, setShowLots, showRanges, setShowRanges, showRadius, setShowRadius };
 }
 export type ParkingState = ReturnType<typeof useParking>;

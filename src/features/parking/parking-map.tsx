@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import L from "leaflet";
 import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { lotName, type LocatedLot } from "@/features/parking-lots/types";
+import { ENFORCEMENT_RANGE, rulesFor } from "@/features/cctv/agency-rules";
 import type { LocatedCamera } from "@/features/cctv/types";
 import type { Coordinate, MyLocation } from "./types";
 import { MapStatusNotice } from "./map-status-notice";
@@ -28,6 +29,8 @@ const myLocationIcon = L.divIcon({
   html: '<div class="my-location-marker"><span></span><b>내 위치</b></div>',
   iconSize: [20, 20], iconAnchor: [10, 10],
 });
+// OSM 타일은 19단계까지 있다. TileLayer의 기본 최대값은 18이라 명시하지 않으면 확대했을 때 지도가 빈다.
+const MAX_ZOOM = 20;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function MapController({ myLocation, target, focus, radius, onTarget }: { myLocation: MyLocation | null; target: Coordinate; focus: Coordinate | null; radius: number; onTarget: (p: Coordinate) => void }) {
@@ -61,19 +64,25 @@ function MapController({ myLocation, target, focus, radius, onTarget }: { myLoca
 
 export interface ParkingMapProps {
   lots: LocatedLot[]; cameras: LocatedCamera[]; selectedId: string | null;
-  myLocation: MyLocation | null; target: Coordinate; focus: Coordinate | null; radius: number; showRadius: boolean;
+  myLocation: MyLocation | null; target: Coordinate; focus: Coordinate | null; radius: number; showRadius: boolean; showRanges: boolean;
   onTarget: (p: Coordinate) => void; onSelect: (camera: LocatedCamera) => void; onSelectLot: (lot: LocatedLot) => void;
 }
-export default function ParkingMap({ lots, cameras, selectedId, myLocation, target, focus, radius, showRadius, onTarget, onSelect, onSelectLot }: ParkingMapProps) {
+export default function ParkingMap({ lots, cameras, selectedId, myLocation, target, focus, radius, showRadius, showRanges, onTarget, onSelect, onSelectLot }: ParkingMapProps) {
   const { layer, eventHandlers, status, retry } = useMapStatus();
-  return <><MapContainer center={[target.lat, target.lng]} zoom={17} minZoom={5} maxZoom={19} zoomControl={false} className="parking-leaflet" attributionControl={true}>
-    <TileLayer ref={layer} eventHandlers={eventHandlers} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' />
+  return <><MapContainer center={[target.lat, target.lng]} zoom={17} minZoom={5} maxZoom={MAX_ZOOM} zoomControl={false} className="parking-leaflet" attributionControl={true}>
+    <TileLayer maxZoom={MAX_ZOOM} maxNativeZoom={19} ref={layer} eventHandlers={eventHandlers} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' />
     <MapController myLocation={myLocation} target={target} focus={focus} radius={radius} onTarget={onTarget} />
     {myLocation && <>
       <Circle center={[myLocation.position.lat, myLocation.position.lng]} radius={myLocation.accuracy} pathOptions={{ color: "#1f6fd6", weight: 1.5, fillColor: "#3b8bf0", fillOpacity: 0.14 }} interactive={false} />
       <Marker position={[myLocation.position.lat, myLocation.position.lng]} icon={myLocationIcon} interactive={false} keyboard={false} zIndexOffset={600} />
     </>}
     {showRadius && <Circle center={[target.lat, target.lng]} radius={radius} pathOptions={{ color: "#7e9398", weight: 1.2, dashArray: "5 8", fillColor: "#e6ece9", fillOpacity: 0.1 }} interactive={false} />}
+    {showRanges && cameras.map(camera => {
+      const active = selectedId === camera.id;
+      // 지자체가 범위를 직접 안내한 카메라는 실선, 추정은 점선
+      return <Circle key={`range-${camera.id}-${active}`} center={[camera.position.lat, camera.position.lng]} radius={ENFORCEMENT_RANGE} interactive={false} className="camera-range"
+        pathOptions={{ color: "#d9480f", weight: active ? 2.2 : 1.2, opacity: active ? 0.95 : 0.55, dashArray: rulesFor(camera).rangeSource ? undefined : "5 5", fillColor: "#f76707", fillOpacity: active ? 0.2 : 0.08 }} />;
+    })}
     {lots.map(lot => <Marker key={lot.id} position={[lot.position.lat, lot.position.lng]} title={lotName(lot)} alt={lotName(lot)} icon={selectedId === lot.id ? LOT_ICONS.selected : LOT_ICONS.normal} zIndexOffset={selectedId === lot.id ? 400 : 100} eventHandlers={{ click: () => onSelectLot(lot) }} />)}
     {cameras.map(camera => <Marker key={camera.id} position={[camera.position.lat, camera.position.lng]} title={`단속 CCTV · ${camera.name}`} alt={`단속 CCTV · ${camera.name}`} icon={selectedId === camera.id ? CAMERA_ICONS.selected : CAMERA_ICONS.normal} zIndexOffset={selectedId === camera.id ? 420 : 200} eventHandlers={{ click: () => onSelect(camera) }} />)}
     <Marker position={[target.lat, target.lng]} icon={targetIcon} interactive={false} keyboard={false} zIndexOffset={500} />

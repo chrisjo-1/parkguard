@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { distanceMeters } from "@/lib/geo";
 import type { Coordinate } from "@/features/parking/types";
+import { ENFORCEMENT_RANGE } from "./agency-rules";
 import { COVERAGE_RADIUS, loadCamerasAround } from "./load-cameras";
 import type { EnforcementCamera, LocatedCamera } from "./types";
 
@@ -38,6 +39,7 @@ export function useCameras(target: Coordinate, radius: number) {
   const nearby = useMemo(() => loaded && ready ? locate(loaded.cameras, target).filter(camera => camera.distance <= COVERAGE_RADIUS) : [], [loaded, ready, target]);
   const inRadius = useMemo(() => nearby.filter(camera => camera.distance <= radius), [nearby, radius]);
   const visibleCameras = useMemo(() => inRadius.slice(0, MAX_CAMERAS), [inRadius]);
+  const coveringCount = useMemo(() => nearby.filter(camera => camera.distance <= ENFORCEMENT_RANGE).length, [nearby]);
   const savedLocated = useMemo(() => locate(savedCameras, target), [savedCameras, target]);
   const toggleSaveCamera = useCallback((camera: EnforcementCamera) => setSavedCameras(previous => {
     const next = previous.some(item => item.id === camera.id) ? previous.filter(item => item.id !== camera.id) : [...previous, camera];
@@ -45,5 +47,5 @@ export function useCameras(target: Coordinate, radius: number) {
     return next;
   }), []);
   const retryCameras = useCallback(() => setAttempt(value => value + 1), []);
-  return { cameraStatus, cameraCovered: nearby.length > 0, visibleCameras, cameraTotal: inRadius.length, savedCameras: savedLocated, toggleSaveCamera, retryCameras };
+  return { cameraStatus, cameraCovered: nearby.length > 0, visibleCameras, cameraTotal: inRadius.length, coveringCount, savedCameras: savedLocated, toggleSaveCamera, retryCameras };
 }
