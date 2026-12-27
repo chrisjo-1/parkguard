@@ -1,27 +1,22 @@
-import { Fragment, useEffect } from "react";
+import { useEffect } from "react";
 import L from "leaflet";
-import { Circle, MapContainer, Marker, Polygon, Polyline, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import { destination, sector } from "@/lib/geo";
+import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { lotName, type LocatedLot } from "@/features/parking-lots/types";
-import type { Coordinate, LocatedCamera, MyLocation } from "./types";
+import type { LocatedCamera } from "@/features/cctv/types";
+import type { Coordinate, MyLocation } from "./types";
 import { MapStatusNotice } from "./map-status-notice";
 import { useMapStatus } from "./use-map-status";
 
-const cameraSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>';
-const cameraIcon = (index: number, selected: boolean) => L.divIcon({
-  className: "camera-div-icon",
-  html: `<div class="camera-pin ${selected ? "selected" : ""}">${cameraSvg}<span>${String(index + 1).padStart(2, "0")}</span></div>`,
-  iconSize: [42, 42], iconAnchor: [21, 21],
+const cameraSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>';
+const cameraIcon = (selected: boolean) => L.divIcon({
+  className: "camera-div-icon", html: `<div class="camera-pin ${selected ? "selected" : ""}">${cameraSvg}</div>`,
+  iconSize: [32, 32], iconAnchor: [16, 16],
 });
+const CAMERA_ICONS = { normal: cameraIcon(false), selected: cameraIcon(true) };
 const targetIcon = L.divIcon({
   className: "target-div-icon",
   html: '<div class="target-marker"><div class="target-label">주차 예정 지점</div><span class="target-halo"></span><span class="target-core"></span></div>',
   iconSize: [22, 22], iconAnchor: [11, 11],
-});
-const directionIcon = (bearing: number) => L.divIcon({
-  className: "direction-div-icon",
-  html: `<svg width="17" height="17" viewBox="0 0 20 20" style="transform:rotate(${bearing}deg)" fill="none" stroke="#b08425" stroke-width="2"><path d="M10 17V3m-4 4 4-4 4 4"/></svg>`,
-  iconSize: [17, 17], iconAnchor: [8.5, 8.5],
 });
 const lotIcon = (selected: boolean) => L.divIcon({
   className: "lot-div-icon", html: `<div class="lot-pin ${selected ? "selected" : ""}">P</div>`,
@@ -65,12 +60,11 @@ function MapController({ myLocation, target, focus, radius, onTarget }: { myLoca
 }
 
 export interface ParkingMapProps {
-  lots: LocatedLot[]; selectedLotId: string | null; onSelectLot: (id: string) => void;
-  myLocation: MyLocation | null; target: Coordinate; focus: Coordinate | null; cameras: LocatedCamera[];
-  selectedId: string | null; radius: number; showRanges: boolean; showRadius: boolean;
-  onTarget: (p: Coordinate) => void; onSelect: (id: string) => void;
+  lots: LocatedLot[]; cameras: LocatedCamera[]; selectedId: string | null;
+  myLocation: MyLocation | null; target: Coordinate; focus: Coordinate | null; radius: number; showRadius: boolean;
+  onTarget: (p: Coordinate) => void; onSelect: (camera: LocatedCamera) => void; onSelectLot: (lot: LocatedLot) => void;
 }
-export default function ParkingMap({ lots, selectedLotId, onSelectLot, myLocation, target, focus, cameras, selectedId, radius, showRanges, showRadius, onTarget, onSelect }: ParkingMapProps) {
+export default function ParkingMap({ lots, cameras, selectedId, myLocation, target, focus, radius, showRadius, onTarget, onSelect, onSelectLot }: ParkingMapProps) {
   const { layer, eventHandlers, status, retry } = useMapStatus();
   return <><MapContainer center={[target.lat, target.lng]} zoom={17} minZoom={5} maxZoom={19} zoomControl={false} className="parking-leaflet" attributionControl={true}>
     <TileLayer ref={layer} eventHandlers={eventHandlers} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' />
@@ -80,17 +74,8 @@ export default function ParkingMap({ lots, selectedLotId, onSelectLot, myLocatio
       <Marker position={[myLocation.position.lat, myLocation.position.lng]} icon={myLocationIcon} interactive={false} keyboard={false} zIndexOffset={600} />
     </>}
     {showRadius && <Circle center={[target.lat, target.lng]} radius={radius} pathOptions={{ color: "#7e9398", weight: 1.2, dashArray: "5 8", fillColor: "#e6ece9", fillOpacity: 0.1 }} interactive={false} />}
-    {showRanges && cameras.map(camera => {
-      const active = selectedId === camera.id;
-      const end = destination(camera.position, camera.bearing, camera.range);
-      return <Fragment key={`range-${camera.id}`}>
-        <Polygon positions={sector(camera.position, camera.bearing, camera.angle, camera.range)} pathOptions={{ color: active ? "#cc921c" : "#c8a049", weight: active ? 1.7 : 1, dashArray: "5 5", fillColor: "#eeb639", fillOpacity: active ? 0.31 : 0.15 }} interactive={false} />
-        <Polyline positions={[[camera.position.lat, camera.position.lng], end]} pathOptions={{ color: active ? "#ad7813" : "#c9a353", weight: 1.8, dashArray: "4 4" }} interactive={false} />
-        <Marker position={destination(camera.position, camera.bearing, camera.range * 0.74)} icon={directionIcon(camera.bearing)} interactive={false} keyboard={false} />
-      </Fragment>;
-    })}
-    {lots.map(lot => <Marker key={lot.id} position={[lot.position.lat, lot.position.lng]} title={lotName(lot)} alt={lotName(lot)} icon={selectedLotId === lot.id ? LOT_ICONS.selected : LOT_ICONS.normal} zIndexOffset={selectedLotId === lot.id ? 400 : 100} eventHandlers={{ click: () => onSelectLot(lot.id) }} />)}
-    {cameras.map((camera, index) => <Marker key={camera.id} position={[camera.position.lat, camera.position.lng]} title={`${camera.name} · 가상 CCTV 예시`} icon={cameraIcon(index, selectedId === camera.id)} zIndexOffset={selectedId === camera.id ? 200 : 0} eventHandlers={{ click: () => onSelect(camera.id) }} />)}
+    {lots.map(lot => <Marker key={lot.id} position={[lot.position.lat, lot.position.lng]} title={lotName(lot)} alt={lotName(lot)} icon={selectedId === lot.id ? LOT_ICONS.selected : LOT_ICONS.normal} zIndexOffset={selectedId === lot.id ? 400 : 100} eventHandlers={{ click: () => onSelectLot(lot) }} />)}
+    {cameras.map(camera => <Marker key={camera.id} position={[camera.position.lat, camera.position.lng]} title={`단속 CCTV · ${camera.name}`} alt={`단속 CCTV · ${camera.name}`} icon={selectedId === camera.id ? CAMERA_ICONS.selected : CAMERA_ICONS.normal} zIndexOffset={selectedId === camera.id ? 420 : 200} eventHandlers={{ click: () => onSelect(camera) }} />)}
     <Marker position={[target.lat, target.lng]} icon={targetIcon} interactive={false} keyboard={false} zIndexOffset={500} />
   </MapContainer><MapStatusNotice status={status} onRetry={retry} /></>;
 }

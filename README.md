@@ -54,11 +54,20 @@ pnpm build
 
 정적 결과물은 `out/`에 생성됩니다. Next.js 15, React 19, Tailwind CSS 4, Radix UI 기반 shadcn/ui 패턴, Leaflet을 사용합니다.
 
-## 웹 1차 버전
+## 데이터
 
-첫 화면은 주차장 찾기입니다. 주차장은 OpenStreetMap 등록 정보(Overpass, private.coffee), 장소 검색은 Nominatim을 브라우저에서 직접 조회합니다. 둘 다 공개 서버라 소규모 체험용이며, 사용자가 늘면 공공데이터 API와 상용 지도 API로 바꿔야 합니다. 등록되지 않은 값은 `null`(화면에는 ‘미확인’)로 두고, 단속 CCTV는 가상 예시로 별도 탭에만 표시합니다. 이 절이 아래의 이전 설명과 다르면 이 절이 맞습니다.
+이 절이 다른 설명과 다르면 이 절이 맞습니다.
 
-관련 코드: `src/features/parking-lots/`, `src/lib/places/`. 배포 설정은 `vercel.json`이며 체험 기간에는 검색 노출을 막습니다.
+| 정보 | 출처 | 방식 |
+|---|---|---|
+| 단속 CCTV (서울) | 서울 열린데이터광장 OA-20471 | 매달 자동 수집 |
+| 단속 CCTV (서울 외) | 공공데이터포털 전국무인교통단속카메라표준데이터, 단속구분 4 | 매달 자동 수집 |
+| 주차장 | OpenStreetMap (Overpass, private.coffee) | 브라우저에서 직접 조회 |
+| 장소 검색 | Nominatim | 검색을 눌렀을 때만 조회 |
+
+`.github/workflows/cctv-data.yml`이 매달 5일 `scripts/fetch_cctv.py`(원본 저장: `data/cctv/`)와 `scripts/build_cctv.py`(지역별 파일: `public/cctv/`)를 실행하고, 바뀐 자료가 있으면 `main`에 저장합니다. 앱은 선택 지점 주변 3km의 지역 파일만 내려받습니다.
+
+단속 시간과 촬영 방향은 원본에 없어 ‘미확인’으로 둡니다. 서로 다른 5곳 이상이 한 좌표에 몰린 행과 관할 지역에서 40km 넘게 떨어진 행은 좌표 오류로 보고 제외합니다. 주차장·장소 검색 서버는 공개 서버라 소규모 체험용입니다.
 
 ## Android 앱
 

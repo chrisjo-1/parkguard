@@ -3,10 +3,10 @@ import { useState } from "react";
 import { ArrowUpRight, LoaderCircle, MapPin, Search, X } from "lucide-react";
 import { useBackHandler } from "@/lib/native/back-navigation";
 import { searchPlaces, type Place } from "@/lib/places/search";
-import { SAMPLE_SEARCHES } from "./data/cameras";
+import { PLACE_SHORTCUTS } from "./data/places";
 import type { ParkingState } from "./use-parking";
 
-const SHORTCUTS: Place[] = SAMPLE_SEARCHES.map(item => ({ id: item.label, ...item }));
+const SHORTCUTS: Place[] = PLACE_SHORTCUTS.map(item => ({ id: item.label, ...item }));
 
 export function PlaceSearch({ state }: { state: ParkingState }) {
   const [query, setQuery] = useState("");

@@ -228,3 +228,14 @@ button:disabled { cursor: wait; }
 @media (max-height: 560px) and (min-width: 560px) { .detail-position:has(.lot-detail) { max-height: calc(100% - 34px - var(--sab)); }.mobile-mode-tabs { font-size: 13px; gap: 13px; } }
 .mobile-mode-tabs button { white-space: nowrap; }
 @media (max-height: 560px) and (min-width: 560px) { .mobile-mode-tabs { gap: 16px; }.mobile-mode-tabs > button:last-child { display: none; } }
+
+/* 단속 CCTV */
+.camera-pin { width: 32px; height: 32px; border-radius: 10px; border: 2px solid white; background: #d9480f; color: white; box-shadow: 0 2px 8px #5a2a1040; }
+.camera-pin.selected { background: #b23a08; color: white; border-color: white; transform: scale(1.28); box-shadow: 0 0 0 5px #d9480f33, 0 3px 10px #5a2a1050; }
+.legend-camera { width: 17px; height: 17px; background: #d9480f; border: 0; color: white; }
+.cctv-card .lot-mark { background: #fdeae0; color: #c2410c; }.cctv-card.selected { border-color: #d9480f; background: #fff8f4; }.cctv-card .lot-save.saved { color: #c2410c; }.cctv-card p b { font-weight: 600; color: #b23a08; }
+.cctv-kind { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding-right: 34px; font-size: 12.5px; font-weight: 600; color: #b23a08; }
+.lot-detail dl .wide { grid-column: 1 / -1; }
+.cctv-detail .lot-actions a { background: #263a41; }.cctv-detail .lot-actions button[aria-pressed=true] { color: #b23a08; border-color: #d9480f; }.lot-actions .grow { flex: 1; }
+.layers-menu button { min-height: 40px; font-size: 13px; }
+.unconnected-note strong { font-size: 13px; }.unconnected-note p { font-size: 12px; color: #66716f; }
