@@ -1,8 +1,8 @@
 """불법주정차 단속 카메라 공개 자료를 내려받아 data/cctv/에 원본 그대로 저장한다.
 
 - 전국: 공공데이터포털 전국무인교통단속카메라표준데이터 중 단속구분 4(불법주정차)
-- 서울: 서울 열린데이터광장의 시·25개 자치구 불법주정차 위반 단속 CCTV 위치정보
-일부 자료를 못 받으면 저장소에 있던 이전 파일을 그대로 두고, 전국 자료를 못 받으면 실패로 끝낸다.
+- 서울: 서울 열린데이터광장 OA-20471 서울시 불법주정차/전용차로 위반 단속 CCTV 위치정보
+하나라도 못 받으면 실패로 끝나며, 저장소의 이전 자료가 그대로 유지된다.
 """
 import csv, html, http.cookiejar, json, pathlib, re, sys, time, urllib.parse, urllib.request
 
@@ -73,15 +73,18 @@ def fetch_seoul(number):
     (OUT / f"seoul-{number}.csv").write_text(text.replace("\r\n", "\n"), encoding="utf-8")
 
 
+def seoul_updated_on():
+    """서울 자료에는 행별 기준일이 없어, 자료 안내 화면의 '데이터 갱신일'을 기준일로 쓴다."""
+    page = get("https://data.seoul.go.kr/dataList/OA-20471/S/1/datasetView.do").decode("utf-8", "ignore")
+    text = re.sub(r"<[^>]*>|\s+", " ", page)
+    found = re.search(r"데이터 갱신일\s*(\d{4})\.(\d{2})\.(\d{2})", text)
+    return "-".join(found.groups()) if found else None
+
+
 OUT.mkdir(parents=True, exist_ok=True)
-failed = []
-for number in range(20471, 20497):
-    try:
-        fetch_seoul(number)
-    except Exception as error:
-        failed.append(number)
-        print(f"OA-{number} 실패: {error!r}"[:300], flush=True)
-    time.sleep(1)
-if failed:
-    print("받지 못한 서울 자료:", failed)
+# OA-20471은 시 전체 자료로 25개 자치구 자료를 모두 포함한다.
+fetch_seoul(20471)
+meta = {"seoulUpdatedOn": seoul_updated_on()}
+print(meta)
 fetch_national()
+(OUT / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
